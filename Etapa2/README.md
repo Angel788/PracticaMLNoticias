@@ -10,8 +10,8 @@ datos y los resultados viven en la raíz del repositorio (`src/etapa2/`, `data/e
 
 | Archivo | Qué es |
 |---|---|
-| `informe.pdf` | Informe final de la Etapa II (18 páginas). |
-| `informe.tex` | Fuente LaTeX del informe. |
+| `informe.pdf` | Informe final de la Etapa II (19 páginas). |
+| `informe.tex` | Fuente LaTeX de la versión previa; la versión final es `informe.pdf`. |
 | `REQUISITOS.md` | Índice de lo que pidió el profesor y dónde está cada cosa. |
 | `plan_de_trabajo.md` | Plan de trabajo completo (5 fases, reparto y checklist). |
 | `Plan de trabajo — Proyecto Etapa II (equipo de 2).md` | Versión corta del plan. |

@@ -15,7 +15,7 @@ el PDF del profesor y apunta al archivo exacto que lo cumple.
 | 6 | `clustering_results.tsv`: `document_id, split, cluster_id, method/configuration` | `../results/etapa2/clustering_results.tsv` | ✅ 500 filas |
 | 7 | Tamaños, top words y documentos representativos de los clusters | `../results/etapa2/cluster_summary.tsv` | ✅ 4 clusters, 2 representativos por cluster |
 | 8 | `experiments.tsv`: bitácora completa de experimentos | `../results/etapa2/experiments.tsv` | ✅ 46 experimentos |
-| 9 | Informe PDF con figuras, tablas, análisis de errores, limitaciones y nombres | `informe.pdf` | ✅ 18 páginas |
+| 9 | Informe PDF con figuras, tablas, análisis de errores, limitaciones y nombres | `informe.pdf` | ✅ 19 páginas |
 | 10 | `topic_results.tsv` (solo si se elige LDA) | No aplica | Se eligió **K-Means** |
 
 **Notas de lectura**
