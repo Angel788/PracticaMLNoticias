@@ -1,0 +1,30 @@
+{
+  "model": "allenai/scibert_scivocab_uncased",
+  "model_revision": "24f92d32b1bfb0bcaf9ab193ff3ad01e87732fc1",
+  "selected": "FT-1",
+  "best_epoch": 3,
+  "lr": 2e-05,
+  "max_length": 256,
+  "batch": 8,
+  "grad_accum": 1,
+  "epochs": 4,
+  "seed": 0,
+  "train_documents": 425,
+  "test_documents": 75,
+  "test_metrics": {
+    "accuracy": 0.8667,
+    "macro_precision": 0.8688,
+    "macro_recall": 0.867,
+    "macro_f1": 0.8669
+  },
+  "versions": {
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "scikit-learn": "1.9.1",
+    "matplotlib": "3.11.2"
+  },
+  "test_evaluated": true,
+  "note": "FT-2 no se completó por costo de CPU; FT-1 fue la mejor en dev."
+}

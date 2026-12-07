@@ -1,0 +1,9 @@
+document_id	title	gold_label	ft_pred	c02_pred	ft_confidence	c02_correct	categories	observation
+2609.39238	4MT-VLM: How Coarse Is a VLMs Cognitive Map?	cs.CL	cs.CV	cs.CV	0.9042	False	cs.CL	
+2609.38530	Shifting Mechanisms: How Positional Encoding Choice Shapes In-Context Retrieval	cs.CL	cs.IR	cs.IR	0.778	False	cs.CL cs.LG	
+2609.39533	CATCH: A Controllable Analysis Testbed for Reward Hacking in Coding RL	cs.CL	cs.LG	cs.LG	0.7284	False	cs.CL cs.LG	
+2609.39836	Spherical Interpolation for Backward-Compatible Multimodal Representations	cs.CV	cs.IR	cs.IR	0.8708	False	cs.CV cs.LG	
+2609.40253	ComputerSD: Online Self-Distillation from Real-Time Feedback for Computer-Use Agents	cs.CV	cs.LG	cs.CL	0.7746	False	cs.CV cs.AI	
+2610.00587	Comparison of Common Crawl News & GDELT	cs.IR	cs.CL	cs.CL	0.5948	False	cs.IR	
+2609.26975	Calibrating Reproduced Claims in Recommender Systems	cs.IR	cs.LG	cs.CL	0.4221	False	cs.IR	
+2609.39816	Beyond Accuracy: Prefix-Invariant Realizations of Low-Precision Fast Matrix Multiplication	cs.LG	cs.CL	cs.LG	0.8703	True	cs.LG	

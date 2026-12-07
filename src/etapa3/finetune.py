@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import importlib.metadata as md
 import json
+import math
 import os
 import time
 from pathlib import Path
@@ -18,6 +19,8 @@ import pandas as pd
 from src.etapa3 import config, data
 
 import torch
+if not torch.cuda.is_available():
+    torch.set_num_threads(4)
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score,
                              precision_recall_fscore_support)
 from transformers import (AutoModelForSequenceClassification, AutoTokenizer,
@@ -101,6 +104,8 @@ def _train_config(config_id: str, cfg: dict, train_df: pd.DataFrame, dev_df: pd.
     dev_ds = _tokenize(tokenizer, dev_df["text"], dev_df["label"].map(config.LABEL2ID), cfg["max_length"])
 
     run_dir = out_dir / "checkpoints" / config_id
+    steps_per_epoch = math.ceil(len(train_ds) / (cfg["batch"] * cfg["grad_accum"]))
+    warmup_steps = max(1, int(0.1 * steps_per_epoch * cfg["epochs"]))
     args = TrainingArguments(
         output_dir=str(run_dir),
         learning_rate=cfg["lr"],
@@ -109,7 +114,7 @@ def _train_config(config_id: str, cfg: dict, train_df: pd.DataFrame, dev_df: pd.
         gradient_accumulation_steps=cfg["grad_accum"],
         num_train_epochs=cfg["epochs"],
         weight_decay=0.01,
-        warmup_ratio=0.1,
+        warmup_steps=warmup_steps,
         logging_steps=10,
         eval_strategy="epoch",
         save_strategy="epoch",
@@ -192,6 +197,8 @@ def _refit_and_test(config_id: str, cfg: dict, best_epoch: int, train_df: pd.Dat
     test_ds = _tokenize(tokenizer, test_df["text"], test_df["label"].map(config.LABEL2ID), cfg["max_length"])
 
     run_dir = out_dir / "checkpoints" / f"{config_id}_refit"
+    steps_per_epoch = math.ceil(len(train_ds) / (cfg["batch"] * cfg["grad_accum"]))
+    warmup_steps = max(1, int(0.1 * steps_per_epoch * best_epoch))
     args = TrainingArguments(
         output_dir=str(run_dir),
         learning_rate=cfg["lr"],
@@ -199,7 +206,7 @@ def _refit_and_test(config_id: str, cfg: dict, best_epoch: int, train_df: pd.Dat
         gradient_accumulation_steps=cfg["grad_accum"],
         num_train_epochs=best_epoch,
         weight_decay=0.01,
-        warmup_ratio=0.1,
+        warmup_steps=warmup_steps,
         logging_steps=10,
         eval_strategy="no",
         save_strategy="no",
@@ -269,6 +276,14 @@ def run(config_ids: list[str], out_dir: Path, seed: int, force_test: bool, do_te
     test_df = labeled[labeled["split"] == "test"].reset_index(drop=True)
     if len(train_df) != 350 or len(dev_df) != 75 or len(test_df) != 75:
         raise ValueError("Splits inesperados")
+
+    # Los 75 documentos de test deben ser exactamente los de C02.
+    c02_path = config.ROOT / "results" / "etapa2" / "classification_predictions.tsv"
+    if c02_path.exists():
+        c02 = pd.read_csv(c02_path, sep="\t", dtype=str)
+        c02_test = set(c02.loc[c02.split == "test", "document_id"])
+        if c02_test != set(test_df["document_id"]):
+            raise ValueError("Los document_id de test no coinciden con C02")
 
     tokenizer = AutoTokenizer.from_pretrained(
         config.SCIBERT_MODEL_ID, revision=config.SCIBERT_REVISION

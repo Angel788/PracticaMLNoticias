@@ -1,0 +1,2 @@
+experiment_id	model	lr	max_length	batch	grad_accum	epochs	best_epoch	dev_accuracy	dev_macro_f1	train_seconds	seed	selected
+FT-1	allenai/scibert_scivocab_uncased	2e-05	256	8	1	4	3	0.8267	0.8262		0	True

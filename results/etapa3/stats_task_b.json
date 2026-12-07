@@ -1,0 +1,7 @@
+{
+  "n_test": 75,
+  "macro_f1_diff_pp": 10.59,
+  "a_ok_b_fail": 10,
+  "b_ok_a_fail": 2,
+  "p_value": 0.03857421875
+}

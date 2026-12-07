@@ -1,0 +1,4 @@
+field	max_length	n_documents	p50_tokens	p95_tokens	max_tokens	n_truncated	pct_truncated
+abstract	512	500	292	419	513	1	0.2
+title	512	500	18	26	33	0	0.0
+title_abstract	512	500	307	434	531	2	0.4

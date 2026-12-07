@@ -1,0 +1,2 @@
+experiment_id	split	accuracy	macro_precision	macro_recall	macro_f1	refit_seconds
+FT-1	test	0.8667	0.8688	0.867	0.8669	1738.2

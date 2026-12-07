@@ -12,3 +12,5 @@ Etapa2/*.out
 .cache/
 models/etapa3/checkpoints/
 results/etapa3/run_*.log
+results/etapa3/checkpoints/
+results/etapa3/*.log
