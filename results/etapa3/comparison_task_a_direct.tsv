@@ -1,0 +1,3 @@
+experiment_id	baseline	base_nDCG@10	stage3_nDCG@10	diff_pp
+S01	Etapa I · abstract · unigram · binary	0.423	0.5767	15.37
+S02	Etapa I · title · unigram · tfidf	0.3767	0.4569	8.02

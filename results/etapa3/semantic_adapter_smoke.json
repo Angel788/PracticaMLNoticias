@@ -1,0 +1,8 @@
+{
+  "expected_ndcg10": 0.423,
+  "observed_ndcg10": 0.423,
+  "observed_mrr": 0.7639,
+  "n_queries": 15,
+  "rankings_rows": 150,
+  "ok": true
+}

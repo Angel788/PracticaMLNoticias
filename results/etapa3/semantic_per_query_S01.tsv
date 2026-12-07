@@ -1,0 +1,16 @@
+experiment_id	query_id	difficulty_level	query	n_relevant	P@10	R@10	F1@10	RR	nDCG@10
+S01	Q01	1	sequential recommendation with user behavior sequences	15	0.8	0.5333333333333333	0.64	1.0	0.6881002589388104
+S01	Q02	1	long video understanding with vision-language models	15	0.5	0.3333333333333333	0.4	1.0	0.5940173735767571
+S01	Q03	1	reranking retrieved documents with large language models	15	0.7	0.4666666666666667	0.56	1.0	0.6779913404274649
+S01	Q04	1	video generation with diffusion models	15	0.5	0.3333333333333333	0.4	1.0	0.5434961190663623
+S01	Q05	1	retrieval-augmented generation for multi-hop question answering	15	0.5	0.3333333333333333	0.4	1.0	0.6128873911160616
+S01	Q06	2	on-policy self-distillation for reasoning models	13	0.8	0.6153846153846154	0.6956521739130435	1.0	0.7626006919894326
+S01	Q07	2	parameter-efficient fine-tuning with low-rank adapters	15	0.4	0.26666666666666666	0.32	0.5	0.38705376192666063
+S01	Q08	2	policy optimization in reinforcement learning	15	1.0	0.6666666666666666	0.8	1.0	1.0
+S01	Q09	2	large language models as judges for evaluation	15	0.5	0.3333333333333333	0.4	1.0	0.6280234032838506
+S01	Q10	2	multilingual language models for low-resource languages	15	0.7	0.4666666666666667	0.56	1.0	0.8006937664098819
+S01	Q11	3	making neural networks smaller and faster	15	0.2	0.13333333333333333	0.16	0.3333333333333333	0.11567221106027477
+S01	Q12	3	AI reading hospital scans to detect illness	11	0.7	0.6363636363636364	0.6666666666666666	1.0	0.5768012902526104
+S01	Q13	3	defending AI systems against malicious manipulation	14	0.2	0.14285714285714285	0.16666666666666666	0.3333333333333333	0.1874265900097243
+S01	Q14	3	peeking inside language models to explain their behavior	15	0.6	0.4	0.48	1.0	0.48102149407326794
+S01	Q15	3	assistants that remember past experiences	15	0.5	0.3333333333333333	0.4	1.0	0.5947069187287414

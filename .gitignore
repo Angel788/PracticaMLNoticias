@@ -9,3 +9,6 @@ Etapa2/*.aux
 Etapa2/*.log
 Etapa2/*.toc
 Etapa2/*.out
+.cache/
+models/etapa3/checkpoints/
+results/etapa3/run_*.log

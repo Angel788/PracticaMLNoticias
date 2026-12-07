@@ -1,0 +1,2 @@
+experiment_id	encode_corpus_s	encode_queries_s	rank_s	model
+S01	98.36050543599958	0.19415966599990497	0.02064590500049235	BAAI/bge-small-en-v1.5

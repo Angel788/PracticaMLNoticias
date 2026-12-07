@@ -30,13 +30,10 @@ Detalle completo en `plan_etapa3.md`.
 
 - [ ] S01 (abstract)
 - [ ] S02 (título)
-- [ ] S03 (título + abstract), si hay tiempo
 - [ ] B01: VSM abstract · unigram · binary sobre texto crudo
-- [ ] S01-N2 y S01-sin-prefix, si hay tiempo
 - [ ] Comparación S01 vs. 0.4230 y S02 vs. 0.3767, por dificultad y por consulta
 - [ ] Wilcoxon + IC bootstrap + conteo de consultas
 - [ ] `semantic_unjudged.tsv` y `semantic_error_cases.tsv`
-- [ ] S04 (Specter2) solo si sobra tiempo; reportarlo como *domain adaptation*, no como baseline
 
 ## 2. Tarea B: fine-tuning
 
@@ -47,12 +44,16 @@ Detalle completo en `plan_etapa3.md`.
 | FT-1 | lr 2e-5, max_len 256, batch 8, 4 épocas |
 | FT-2 | lr 5e-5, max_len 512, batch 4×2, 4 épocas |
 | Selección | Mejor macro-F1 en dev |
+| Modelo final | La elegida se reentrena con train+dev durante su mejor época, igual que C02 |
 | Test | Una sola vez: accuracy, macro-P/R/F1, F1 por clase, matriz de confusión |
 | Baseline | C02 LogisticRegression: macro-F1 0.761 (cs.CL 0.579) |
 
 - [ ] FT-1
 - [ ] FT-2
+- [ ] Reentrenar la elegida con train+dev
 - [ ] Evaluación en test
+- [ ] Comparación con C02: métricas, F1 por clase, matrices, acuerdo por documento y McNemar
+- [ ] Mínimo 5 casos de clasificación
 - [ ] Tabla Etapa II vs III
 
 ## 3. Comparación y errores

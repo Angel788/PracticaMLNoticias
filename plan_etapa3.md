@@ -277,7 +277,138 @@ En la Etapa I título y abstract se evaluaron por separado (12 configuraciones: 
 | Cabeza | `AutoModelForSequenceClassification`, `num_labels=4` |
 | Semilla | `seed=0` (`transformers.set_seed`) |
 | Selección | Macro-F1 en dev, entre épocas y entre configuraciones |
-| Evaluación final | Una sola vez en test, con la configuración elegida |
+| Evaluación final | La configuración elegida se reentrena con train+dev (425 documentos) durante su mejor número de épocas y se evalúa **una sola vez** en test, igual que C02 (ver "Protocolo igual al de C02") |
+
+### Por qué `allenai/scibert_scivocab_uncased`
+
+1. **Es del dominio.** Se preentrenó con 1.14 millones de artículos científicos (Semantic Scholar, mayoría de biomedicina y una parte de computación), no con Wikipedia y libros como BERT. El corpus son abstracts de arXiv, así que el lenguaje es parecido.
+2. **Tiene vocabulario propio (`scivocab`).** Su tokenizador se construyó con texto científico: términos como *convolutional* o *embedding* quedan en uno o dos tokens, en vez de partirse en muchos pedazos como en el vocabulario de BERT.
+3. **Es un *encoder* tipo BERT.** Sirve para clasificar: se le pone una capa de clasificación encima y se ajusta todo con las 350 etiquetas de train. La especificación pide justamente fine-tuning supervisado.
+4. **Tamaño manejable.** 110M parámetros: cada configuración entrena en pocos minutos en la T4 de Colab.
+5. **Versión *uncased*.** Pasa el texto a minúsculas, igual que la normalización de la Etapa II. Con 350 ejemplos no hay datos suficientes para que distinguir mayúsculas aporte algo.
+
+#### Alternativas descartadas
+
+| Modelo | Por qué no |
+|---|---|
+| `bert-base-uncased` | Mismo tamaño, pero preentrenado con texto general (Wikipedia y libros); vocabulario no científico |
+| `roberta-base` | Mejor preentrenamiento que BERT, pero también de dominio general |
+| `microsoft/deberta-v3-base` | Suele dar los mejores resultados en clasificación, pero es más lento y sensible a hiperparámetros; con 350 ejemplos y 2 configuraciones no hay margen para ajustarlo |
+| `distilbert-base-uncased` | Más rápido, pero general y algo peor; la velocidad no es un problema con 500 documentos |
+| `BAAI/bge-small-en-v1.5` (el de la Tarea A) | Es un modelo de embeddings para recuperación. Se podría clasificar sobre sus vectores, pero eso no es el fine-tuning que pide la especificación |
+
+#### Limitación
+
+SciBERT se preentrenó con artículos **anteriores a 2019**. No vio el vocabulario de LLM, RAG, difusión o agentes que domina el corpus de 2026, y puede partir esos términos en subpalabras poco informativas. Además, su parte de computación es minoritaria frente a la biomédica. Es una hipótesis para explicar errores, no un hecho; un modelo científico más reciente queda como mejora propuesta.
+
+### Qué aporta el modelo preentrenado
+
+| Parte | Origen | Qué hace |
+|---|---|---|
+| Tokenizador (`scivocab`) | Preentrenado, fijo | Divide el texto en subpalabras del vocabulario científico |
+| Encoder (12 capas Transformer) | **Preentrenado** con artículos científicos; se ajusta en el fine-tuning | Produce una representación contextual del texto; ya "sabe" inglés científico antes de ver las etiquetas |
+| Capa de clasificación (768 → 4) | **Nueva**, pesos aleatorios | Convierte la representación del token `[CLS]` en las 4 clases |
+
+Sin preentrenamiento, 350 ejemplos no alcanzan para entrenar 110M parámetros desde cero. El fine-tuning solo tiene que adaptar un modelo que ya entiende el lenguaje. Esa es la contribución del modelo preentrenado frente a C02, que aprende todo (qué palabras importan y cuánto) a partir de las 350 etiquetas.
+
+### Flujo
+
+```
+título + abstract (crudo)
+        │
+        ▼
+Tokenizador SciBERT (minúsculas, subpalabras, [CLS] ... [SEP], trunca a max_length)
+        │
+        ▼
+Encoder SciBERT, 12 capas (preentrenado, se ajusta)
+        │  vector [CLS] de 768
+        ▼
+Capa lineal 768 → 4 + softmax (nueva)
+        │
+        ▼
+cs.CL / cs.CV / cs.IR / cs.LG
+
+Entrenamiento: train (350) → mejor época y mejor configuración por macro-F1 en dev (75)
+               → reentrenar con train+dev (425) → una sola evaluación en test (75)
+```
+
+### Normalización en la Tarea B: qué se hace y qué no
+
+**Normalización de texto: no se hace a mano.** El texto entra crudo, sin la normalización N2 de la Etapa II (lemas, sin stopwords por POS), por las mismas razones de la Tarea A:
+- SciBERT se preentrenó con texto científico natural; un texto lematizado y sin stopwords no se parece a lo que vio.
+- Las stopwords y las flexiones aportan contexto a la atención (*not*, *without*, *for* cambian el sentido).
+- Su tokenizador ya relaciona variantes (*detect*, *detection*, *detecting*) mediante subpalabras; lematizar no aporta.
+
+**Lo que sí hace el tokenizador automáticamente** (no hay que programarlo, viene con el checkpoint *uncased*):
+
+| Paso | Ejemplo |
+|---|---|
+| Pasa a minúsculas | *Sparse Attention* → *sparse attention* |
+| Quita acentos | *naïve* → *naive* |
+| Separa la puntuación | *model,* → *model* `,` |
+| Divide en subpalabras (WordPiece, vocabulario `scivocab`) | *understanding* → *under* `##standing` |
+| Agrega `[CLS]` al inicio y `[SEP]` al final | |
+| Trunca a `max_length` y rellena con `[PAD]` los más cortos | 256 (FT-1) o 512 (FT-2) |
+
+Es importante usar **el tokenizador del mismo checkpoint** (`AutoTokenizer.from_pretrained("allenai/scibert_scivocab_uncased")`): con otro, los IDs de los tokens no corresponderían a lo que el modelo aprendió.
+
+**Normalización de vectores (L2): no se usa.** En la Tarea A la L2 servía para calcular el coseno entre consulta y documento. Aquí no se compara nada con nada: el vector `[CLS]` pasa directo a la capa de clasificación y el *softmax* lo convierte en probabilidades que suman 1.
+
+**Normalización interna del modelo (LayerNorm): ya viene dentro.** Cada una de las 12 capas de SciBERT normaliza sus vectores internamente (*Layer Normalization*) para que el entrenamiento sea estable. Es parte de la arquitectura; no se configura ni se programa.
+
+**Etiquetas:** no se normalizan, solo se convierten a números con un mapeo fijo (`label2id`: cs.CL → 0, cs.CV → 1, cs.IR → 2, cs.LG → 3), en el mismo orden que `CLASSES` de la Etapa II, para que las matrices de confusión salgan con los mismos ejes.
+
+**Balance de clases:** no hace falta ponderarlas. Train tiene 87–88 documentos por clase y test 18–19, igual que en la Etapa II.
+
+| Tipo de normalización | Etapa II (C02) | Tarea B (SciBERT) |
+|---|---|---|
+| De texto (lemas, stopwords) | Sí, N2 | **No** |
+| Minúsculas | Sí, en N2 | Sí, la hace el tokenizador *uncased* |
+| L2 de vectores | La hace `TfidfVectorizer` por defecto | **No** (no hay similitud) |
+| Interna (LayerNorm) | No aplica | Sí, dentro del modelo |
+
+### Cómo funciona, explicado paso a paso
+
+#### Qué sabe SciBERT antes del fine-tuning
+
+SciBERT se preentrenó con 1.14 millones de artículos científicos y una tarea simple: se tapaban palabras al azar y el modelo tenía que adivinarlas.
+
+> "We propose a new [MASK] for image segmentation" → *method*
+
+Para acertar millones de veces tuvo que aprender gramática, vocabulario científico y qué palabras van juntas. Pero **no sabe nada de cs.CL, cs.CV, cs.IR ni cs.LG**: eso es lo que le enseña el fine-tuning.
+
+#### Qué le pasa a un documento por dentro
+
+Ejemplo (inventado): *"Sparse attention for long video understanding…"*
+
+1. **Tokenizador.** Pasa el texto a minúsculas y lo corta en subpalabras: `[CLS] sparse attention for long video under ##standing ... [SEP]`. `[CLS]` es un token especial al inicio. Si el texto pasa de `max_length` (256 o 512), se corta el final.
+2. **Encoder de 12 capas.** Cada token empieza como un vector de 768 números. En cada capa, cada token "mira" a todos los demás (**atención**) y ajusta su vector según el contexto: *attention* junto a *video* termina distinto que *attention* junto a *language model*. Es la gran diferencia con el TF-IDF de C02, donde cada palabra cuenta sola, sin importar sus vecinas.
+3. **Vector `[CLS]`.** Al final de las 12 capas, el vector de `[CLS]` resume todo el documento en 768 números.
+4. **Capa de clasificación (nueva).** Convierte esos 768 números en 4 probabilidades, por ejemplo `cs.CL 0.05 · cs.CV 0.85 · cs.IR 0.03 · cs.LG 0.07` → predice cs.CV. Al principio sus pesos son aleatorios y predice al azar.
+
+#### Qué es el fine-tuning
+
+Es el entrenamiento con los 350 documentos de train, en bloques (*batches*) de 8:
+
+1. El modelo predice la clase de los 8 documentos.
+2. Se compara con la etiqueta real. Si el documento era cs.CV y le dio 0.85, el error es pequeño; si le dio 0.10, es grande. Ese error es la **loss** (entropía cruzada).
+3. Se ajustan **todos** los pesos un poco para reducir el error: la capa nueva y también las 12 capas preentrenadas. El **learning rate** (2e-5 o 5e-5) decide el tamaño de cada ajuste.
+4. Se repite con el siguiente bloque. Pasar por los 350 documentos es **una época**; se hacen 4.
+
+Como el modelo ya entendía el lenguaje, 350 ejemplos bastan para enseñarle las 4 categorías. Desde cero harían falta muchísimos más datos.
+
+#### Qué va después
+
+1. Entrenar FT-1 y FT-2 con train, midiendo macro-F1 en dev al final de cada época.
+2. Elegir la mejor configuración y su mejor época según dev (por ejemplo, "FT-2, época 3, macro-F1 0.82").
+3. Reentrenar esa configuración con train+dev (425 documentos) durante ese número de épocas, como se hizo con C02.
+4. Evaluar **una sola vez** en test: accuracy, macro-P/R/F1, F1 por clase y matriz de confusión.
+5. Comparar con C02 en los mismos 75 documentos: métricas, F1 por clase (¿mejora cs.CL, 0.579?), matriz (¿baja cs.CL → cs.LG, 5 en C02?) y documento a documento.
+6. Análisis de errores: mínimo 5 casos con ID, título, etiqueta real, predicción de cada modelo y explicación.
+
+**Por qué test solo una vez:** si se mira test, se ajusta algo y se vuelve a medir, se está eligiendo con test y el resultado deja de ser una medición honesta. Todas las decisiones se toman con dev.
+
+**En una línea:** SciBERT aporta la comprensión del lenguaje, el fine-tuning le enseña las 4 categorías, dev sirve para elegir, test para medir y C02 es la vara de comparación.
 
 ### Configuraciones (cambian learning rate y longitud)
 
@@ -286,7 +417,25 @@ En la Etapa I título y abstract se evaluaron por separado (12 configuraciones: 
 | FT-1 | 2e-5 | 256 | 8 | 4 | AdamW, weight decay 0.01, warmup 10 %, fp16 |
 | FT-2 | 5e-5 | 512 | 8 (4 × 2 acumulación) | 4 | Igual que FT-1 |
 
-En cada época se evalúa en dev y se conserva el mejor checkpoint por macro-F1 (`load_best_model_at_end=True`). Con 350 ejemplos de train, la varianza entre semillas puede ser alta; si sobra tiempo, repetir la configuración elegida con 3 semillas y reportar media ± desviación en dev.
+**Qué son FT-1 y FT-2.** "FT" viene de *fine-tuning*. Son el **mismo modelo** (SciBERT con su capa de clasificación) entrenado de dos formas distintas, porque la especificación pide dos configuraciones:
+- **FT-1, "conservadora y corta":** learning rate bajo (2e-5), así que cambia poco los pesos que SciBERT ya traía, y lee solo los primeros 256 tokens de cada documento.
+- **FT-2, "agresiva y completa":** learning rate más alto (5e-5), así que adapta más el modelo, y lee hasta 512 tokens, es decir, el documento entero. Con 512 tokens no caben 8 documentos a la vez en la memoria de la T4, así que se procesan de 4 en 4 y se acumulan dos pasos antes de actualizar los pesos (4 × 2): el efecto es el mismo que un batch de 8.
+
+Las dos se entrenan con train, se comparan por macro-F1 en dev, y la ganadora se reentrena con train+dev y se evalúa en test contra C02.
+
+**Los términos de la columna "Resto":**
+- **AdamW:** el algoritmo que ajusta los pesos en cada paso; es el estándar para Transformers.
+- **Weight decay 0.01:** castiga los pesos muy grandes para reducir el sobreajuste.
+- **Warmup 10 %:** durante el primer 10 % de los pasos, el learning rate sube poco a poco desde 0. Evita que los primeros ajustes, con la capa nueva todavía aleatoria, estropeen lo que SciBERT ya sabía.
+- **fp16:** calcula con números de media precisión; entrena más rápido y usa menos memoria en la GPU, sin cambiar los resultados de forma apreciable.
+
+**Por qué estas dos.** La especificación pide dos configuraciones con cambios de parámetros; se cambian los dos que más pesan en este problema:
+- **`max_length` (256 contra 512).** Título + abstract tiene 205 palabras de media (máximo 343). Con el vocabulario de SciBERT son aproximadamente 1.3 tokens por palabra, unos 270 tokens: **con 256, más o menos la mitad de los documentos pierde el final del abstract**; con 512 casi ninguno. Verificar en Colab con el tokenizador y reportar el porcentaje truncado en cada configuración. La pregunta es si el final del abstract (resultados, aplicaciones) ayuda a distinguir la categoría.
+- **Learning rate (2e-5 contra 5e-5).** Son los extremos del rango recomendado para BERT. Con pocos datos, un lr bajo cambia poco los pesos preentrenados; uno alto adapta más pero puede sobreajustar.
+
+Cambian dos cosas a la vez, así que la comparación FT-1 contra FT-2 dice qué configuración es mejor, no cuál de los dos cambios es responsable. Se declara así en la presentación.
+
+**Selección.** En cada época se evalúa en dev y se conserva el mejor checkpoint por macro-F1 (`load_best_model_at_end=True`). Se elige la configuración con mejor macro-F1 en dev; si la diferencia es menor que 1 punto (menos de un documento), se elige la de menor `max_length`, por más barata. Mismo umbral de empate que en la Etapa II. Con 350 ejemplos de train, la varianza entre semillas puede ser alta; si sobra tiempo, repetir la configuración elegida con 3 semillas y reportar media ± desviación en dev.
 
 ### Baseline (Etapa II): C02, LogisticRegression + TF-IDF (N2, unigramas)
 
@@ -299,12 +448,105 @@ F1 por clase en test: cs.CL 0.579, cs.CV 0.800, cs.IR 0.865, cs.LG 0.800. La con
 
 **Hipótesis:** el fine-tuning reduce la confusión entre cs.CL y cs.LG porque usa contexto y no solo palabras sueltas. Con 75 documentos en test, cada documento vale 1.33 puntos, así que las diferencias pequeñas no se deben sobreinterpretar. SciBERT se preentrenó con artículos anteriores a 2019 y puede tokenizar mal el vocabulario reciente sobre LLM.
 
+### Protocolo igual al de C02
+
+En la Etapa II, C02 se eligió con dev y **después se reentrenó con train+dev** antes de la evaluación en test (`src/etapa2/final.py`, `refit_on_train_dev`). Si el modelo ajustado solo se entrenara con train, llegaría a test con 75 documentos menos (350 contra 425) y la comparación le sería desfavorable.
+
+Para que el protocolo sea el mismo:
+1. FT-1 y FT-2 se entrenan con train y se evalúan en dev en cada época.
+2. Se elige la configuración y su mejor época (`best_epoch`) por macro-F1 en dev.
+3. Se reentrena esa configuración desde el checkpoint preentrenado con **train+dev**, durante `best_epoch` épocas, con la misma semilla. Ya no hay dev para elegir época; por eso se fija con el paso 2.
+4. Se evalúa una sola vez en test.
+
+| | C02 (Etapa II) | FT elegido (Etapa III) |
+|---|---|---|
+| Selección | Macro-F1 en dev | Macro-F1 en dev |
+| Datos del modelo final | train+dev (425) | train+dev (425) |
+| Test | Los mismos 75 documentos, una vez | Los mismos 75 documentos, una vez |
+| Etiquetas | `primary_category`, 4 clases | Las mismas |
+
+Antes de evaluar, comprobar que los 75 `document_id` de test coinciden con los de `results/etapa2/classification_predictions.tsv` (split `test`).
+
+### Comparación directa con C02 en test
+
+Los valores de C02 vienen de `results/etapa2/`; las columnas del FT se llenan al ejecutar. Diferencia = FT − C02, en puntos porcentuales absolutos.
+
+#### Tabla 1: métricas globales en test
+
+| Métrica | C02 | FT elegido | Diferencia (pp) |
+|---|---|---|---|
+| Accuracy | 0.760 | | |
+| Macro-precision | 0.768 | | |
+| Macro-recall | 0.762 | | |
+| Macro-F1 | 0.761 | | |
+
+#### Tabla 2: F1 por clase en test
+
+| Clase | Soporte | C02 | FT elegido | Diferencia (pp) |
+|---|---|---|---|---|
+| cs.CL | 19 | 0.579 | | |
+| cs.CV | 19 | 0.800 | | |
+| cs.IR | 19 | 0.865 | | |
+| cs.LG | 18 | 0.800 | | |
+
+#### Tabla 3: matrices de confusión en test (filas = gold, columnas = predicho)
+
+C02:
+
+| gold \ pred | cs.CL | cs.CV | cs.IR | cs.LG |
+|---|---|---|---|---|
+| cs.CL | **11** | 2 | 1 | 5 |
+| cs.CV | 3 | **14** | 1 | 1 |
+| cs.IR | 3 | 0 | **16** | 0 |
+| cs.LG | 2 | 0 | 0 | **16** |
+
+FT elegido: misma tabla, al lado, con los mismos ejes. Se comenta qué celdas cambian, sobre todo cs.CL → cs.LG (5 en C02).
+
+#### Tabla 4: acuerdo documento a documento
+
+| | FT acierta | FT falla |
+|---|---|---|
+| **C02 acierta** | ambos aciertan | **FT empeora** |
+| **C02 falla** | **FT mejora** | ambos fallan |
+
+C02 falla 18 de los 75 documentos. Las dos celdas en negrita son las que explican la diferencia de accuracy. Se guarda en `results/etapa3/compare_test_per_doc.tsv` con `document_id, gold, pred_C02, pred_FT, categories, caso`.
+
+**Prueba de McNemar** sobre esas dos celdas: dice si la diferencia entre los dos clasificadores es significativa con 75 documentos. Con cambios de pocos documentos, lo esperable es que no lo sea; se reporta igual.
+
+#### Casos que se presentan (mínimo 5)
+
+La especificación pide al menos cinco errores de clasificación. Se eligen de la Tabla 4:
+- Al menos 2 donde **FT mejora** (C02 falla, FT acierta).
+- Al menos 1 donde **FT empeora** (C02 acierta, FT falla).
+- Al menos 2 donde **ambos fallan**.
+
+Para cada uno: `document_id`, título, gold, predicción de C02, predicción del FT, categorías secundarias (cross-listing) y una explicación. Se separa lo observado (las predicciones, el cross-listing) de la hipótesis sobre la causa. Si alguna de las celdas queda vacía (por ejemplo, el FT no empeora en ningún documento), se dice explícitamente; no se inventan casos.
+
+#### Hipótesis (se confirman o se descartan con los datos)
+
+| Hipótesis | Cómo se comprueba |
+|---|---|
+| El FT reduce la confusión cs.CL → cs.LG, porque usa contexto y no solo palabras sueltas | Celda cs.CL → cs.LG en la Tabla 3 (5 en C02) |
+| cs.CL sigue siendo la clase más difícil | F1 por clase en la Tabla 2 |
+| Parte de los errores de ambos son artículos con cross-listing (p. ej. cs.CL listado también en cs.LG) | Columna `categories` de la Tabla 4 |
+| El vocabulario reciente (LLM, agentes) perjudica a SciBERT | Revisar si los errores del FT se concentran en abstracts sobre LLM |
+
+#### Costo
+
+| | C02 | FT elegido |
+|---|---|---|
+| Hardware | CPU | GPU T4 |
+| Entrenamiento | segundos | minutos (reportar `train_seconds`) |
+| Parámetros | ~27k (6 689 términos × 4 clases) | 110M |
+
 ### Salidas
 
 - `results/etapa3/ft_experiments.tsv`: `experiment_id, checkpoint, lr, max_length, batch, epochs, best_epoch, dev_accuracy, dev_macro_f1, train_seconds, selected`
 - `results/etapa3/ft_predictions.tsv`: `document_id, gold_label, predicted_label, split, experiment_id`
 - `results/etapa3/ft_metrics.tsv` y `ft_per_class.tsv`: mismo formato que en `results/etapa2/`
 - `results/etapa3/confusion_matrices/ft_test.tsv` y `.png`
+- `results/etapa3/compare_test_per_doc.tsv`: C02 y FT documento a documento en test (Tabla 4)
+- `results/etapa3/ft_truncation.tsv`: tokens por documento y porcentaje truncado con 256 y 512
 
 ---
 
@@ -494,9 +736,13 @@ results/etapa3/
 - [ ] Presentar los controles y decir qué parte de la diferencia viene de normalización y qué de representación
 
 **Tarea B**
-- [ ] FT-1 y FT-2 entrenadas, selección por macro-F1 en dev registrada
-- [ ] Evaluación única en test: métricas, F1 por clase y matriz de confusión
-- [ ] Comparación con C02 sobre los mismos 75 documentos de test
+- [ ] Medir truncamiento con el tokenizador de SciBERT (256 y 512) → `ft_truncation.tsv`
+- [ ] FT-1 y FT-2 entrenadas, selección por macro-F1 en dev registrada (con `best_epoch`)
+- [ ] Reentrenar la elegida con train+dev durante `best_epoch` épocas (mismo protocolo que C02)
+- [ ] Comprobar que los 75 documentos de test son los mismos que los de C02
+- [ ] Evaluación única en test: accuracy, macro-P/R/F1, F1 por clase y matriz de confusión
+- [ ] Comparación con C02: Tablas 1–4, McNemar y costo
+- [ ] Mínimo 5 casos de clasificación (FT mejora, FT empeora, ambos fallan), sin inventar
 
 **Cierre**
 - [ ] Diapositiva de análisis de errores con evidencia de A y B

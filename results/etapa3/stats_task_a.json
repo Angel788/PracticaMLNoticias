@@ -1,0 +1,13 @@
+{
+  "primary": "S01 vs Etapa I abstract",
+  "n_queries": 15,
+  "wilcoxon_p": 0.012451171875,
+  "mean_diff_pp": 15.37,
+  "ci95_pp": [
+    5.61,
+    25.46
+  ],
+  "improved": 10,
+  "tied": 3,
+  "worse": 2
+}

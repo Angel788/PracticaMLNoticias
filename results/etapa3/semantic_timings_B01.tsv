@@ -1,0 +1,2 @@
+experiment_id	encode_corpus_s	encode_queries_s	rank_s	model
+B01	0.06818281499909062	0.0005701249992853263	0.0008720089990674751	vsm_raw

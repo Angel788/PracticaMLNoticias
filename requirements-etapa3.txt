@@ -1,0 +1,17 @@
+# Etapa III · entorno CPU usado en este repo.
+# torch CPU: instalar con el índice oficial para no bajar CUDA.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0+cpu
+transformers==5.27.0
+sentence-transformers==6.3.0
+accelerate==1.16.0
+huggingface-hub==2.6.0
+tokenizers==0.23.3
+safetensors==0.8.0
+
+numpy==2.5.4
+pandas==3.0.6
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+tabulate==0.10.0

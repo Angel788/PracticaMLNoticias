@@ -1,0 +1,23 @@
+{
+  "experiment_id": "B01",
+  "field": "abstract",
+  "model": "VSM binario (texto crudo)",
+  "model_revision": null,
+  "query_prefix": null,
+  "dimension": null,
+  "max_length": null,
+  "top_k": 10,
+  "seed": 0,
+  "device": "cpu",
+  "qrels_sha256": "d89ecbb9531ca76ef8dd50c771eb6546727e8cdf8cd0f310d920c350852cf82a",
+  "versions": {
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "torch": "2.15.0+cpu",
+    "transformers": "5.27.0",
+    "sentence-transformers": null
+  },
+  "platform": "Linux-7.2.0-1-cachyos-x86_64-with-glibc2.44"
+}
