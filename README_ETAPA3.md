@@ -43,6 +43,19 @@ La guardia `results/etapa3/test_evaluated.json` impide evaluar test dos veces.
 Salidas: `ft_experiments.tsv`, `ft_predictions.tsv`, `ft_metrics.tsv`,
 `ft_per_class.tsv`, `ft_truncation.tsv`, `ft_training_metadata.json` y la matriz de confusión.
 
+## Notebook
+
+El recorrido completo, con tablas, figuras y explicaciones, está en
+[`notebooks/10_etapa3_completo.ipynb`](notebooks/10_etapa3_completo.ipynb).
+
+## Modelos guardados
+
+- `models/etapa3/bge-small-en-v1.5/` (134 MB): modelo exacto de Task A.
+- `models/etapa3/scibert_ft1/` (440 MB): checkpoint de SciBERT seleccionado en dev.
+- `models/etapa3/metadata.json`: revisión, hiperparámetros, métricas y SHA-256.
+
+No se versionan en git por tamaño; `metadata.json` y el README sí.
+
 ## Estado
 
 - Task A: S01, S02 y B01 ejecutados; comparación y Wilcoxon listos.

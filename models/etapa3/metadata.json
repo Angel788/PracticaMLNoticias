@@ -1,0 +1,31 @@
+{
+  "bge": {
+    "path": "models/etapa3/bge-small-en-v1.5",
+    "model_id": "BAAI/bge-small-en-v1.5",
+    "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "type": "preentrenado, sin fine-tuning",
+    "dimension": 384,
+    "max_length": 512,
+    "sha256_model": "ea1d11a3f23d14fe09fc1826fc7944e89c09a634d2217d57a21dd136805ee3e8"
+  },
+  "scibert_ft1": {
+    "path": "models/etapa3/scibert_ft1",
+    "model_id": "allenai/scibert_scivocab_uncased",
+    "revision": "24f92d32b1bfb0bcaf9ab193ff3ad01e87732fc1",
+    "type": "checkpoint de dev (entrenado con train; mejor época 3)",
+    "max_length": 256,
+    "batch": 8,
+    "lr": 2e-05,
+    "seed": 0,
+    "dev_macro_f1": 0.8262,
+    "test_macro_f1": 0.8669,
+    "note": "El test se hizo con un refit train+dev de la misma configuración; este artefacto es el checkpoint de dev, no el refit.",
+    "sha256_model": "5f6bc6db34d8cd884eab405c1ba1c3dce864f6fd2aa1304bb63b38717fb756d7"
+  },
+  "metrics": {
+    "task_a_s01_ndcg10": 0.5767,
+    "task_a_baseline_ndcg10": 0.423,
+    "task_b_macro_f1": 0.8669,
+    "task_b_c02_macro_f1": 0.761
+  }
+}

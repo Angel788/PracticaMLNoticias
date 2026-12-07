@@ -707,7 +707,7 @@ src/etapa3/
   finetune.py        # tarea B: entrenar FT-1/FT-2, seleccionar en dev, evaluar en test
   compare.py         # tablas y figuras Etapa I vs III y Etapa II vs III
 notebooks/
-  10_etapa3_colab.ipynb   # orquesta todo en Colab
+  10_etapa3_completo.ipynb  # ejecución y resultados, paso a paso
 results/etapa3/
 ```
 
