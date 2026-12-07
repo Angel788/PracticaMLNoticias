@@ -113,6 +113,27 @@ Se descartaron `all-MiniLM-L6-v2` (genérico y 256 tokens), `e5-small-v2` (equiv
 
 BGE es de **dominio general**, no científico, y sus datos de entrenamiento son anteriores a los artículos del corpus (septiembre de 2026). Puede representar mal términos muy recientes. Si S01 falla en consultas con jerga nueva, esta es una explicación posible (hipótesis, se verifica con los casos). Un modelo del dominio científico queda como **mejora propuesta**, no ejecutada.
 
+#### Por qué no un modelo científico en el baseline
+
+El enunciado (`mmp.pdf`, Stage III, Task A) pide **identificar el modelo preentrenado**, los campos del documento, la dimensión, la codificación de la consulta, la similitud coseno y el Top-10. No exige un modelo del dominio. Los *domain-specific embeddings* aparecen en **10. Proposed improvements**, no en los requisitos. Por eso BGE-small se elige como **baseline de recuperación general**, no como “el mejor modelo para artículos científicos”.
+
+| Criterio | BGE-small | Specter2 | SciBERT | BGE-base/large |
+|---|---|---|---|---|
+| Entrenado para recuperación | Sí, bi-encoder consulta–pasaje | Sí, con adaptador | No: es MLM | Sí |
+| Dominio | General | Científico (papers/citas) | Científico | General |
+| Longitud | 512 tokens | 512 | 512 | 512 |
+| Integración | `sentence-transformers` | `adapters` + formato de entrada | *mean pooling*, no ideal para retrieval | `sentence-transformers` |
+| Costo con 500 documentos | Bajo | Medio | Bajo, pero débil para recuperar | Alto |
+| Papel en el plan | **Baseline principal (S01)** | **Mejora propuesta S04, opcional** | **Task B (fine-tuning)** | Mejora opcional |
+
+- **SciBERT no va en Task A** porque es un *masked language model* entrenado para clasificación/MLM, no para búsqueda asimétrica. Usarlo como embedding requeriría *mean pooling* y probablemente rendiría peor que un bi-encoder de recuperación. En el plan se usa donde sí aporta: **Task B**.
+- **Specter2 no va en el baseline** porque, aunque es del dominio, requiere el paquete `adapters`, un adaptador de proximidad y un formato de entrada específico. Además cambiaría **dominio y arquitectura a la vez**, y la comparación principal quedaría contaminada. Si se ejecuta, va como **S04 opcional** y se reporta como *domain adaptation*, no como reemplazo de S01.
+- **BGE-base/large no van en el baseline** porque con 500 documentos y 15 consultas el cuello de botella no es la capacidad del modelo; añaden costo y no hay una hipótesis clara de mejora. BGE-small deja la GPU libre para Task B.
+
+**Frase para la presentación:** “El requisito pide identificar un modelo preentrenado, no uno del dominio. Elegimos BGE-small como baseline de recuperación general para aislar el efecto Transformer frente al VSM; Specter2 y SciBERT son mejora propuesta y Task B, no requisitos.”
+
+**Si preguntan “¿por qué no un modelo científico?”:** porque respondería otra pregunta —si la adaptación al dominio ayuda— y mezclaría dominio con arquitectura. Es una mejora propuesta, no el baseline.
+
 #### Por qué el prefijo
 
 La búsqueda es *asimétrica*: la consulta es corta (3 a 8 palabras) y el documento es un párrafo. BGE se entrenó con la instrucción `"Represent this sentence for searching relevant passages: "` delante de las consultas, para que su embedding caiga cerca de los pasajes que la responden. Los documentos van sin prefijo, como indica el modelo.
@@ -183,6 +204,7 @@ Qué hacer:
 | B01 | VSM (Etapa I) | abstract, texto **crudo** (sin N2) | Control de normalización |
 | S01-N2 | bge-small-en-v1.5 | abstract N2 | Control de representación (opcional) |
 | S01-sin-prefix | bge-small-en-v1.5 | abstract | Ablación del prefijo (opcional) |
+| S04 | specter2 + adaptador de proximidad | abstract | Mejora propuesta de dominio (opcional); no es baseline |
 
 ### Controles: separar normalización, representación y prefijo
 
@@ -196,6 +218,8 @@ S01 contra la Etapa I cambia tres cosas a la vez. Para no atribuir toda la difer
 | S01-sin-prefix vs S01 | efecto del prefijo de consulta | Opcional |
 
 Si solo hay tiempo para uno, se hace B01. La conclusión debe decir qué parte de la mejora viene de la normalización y qué parte de la representación; si no se separan, se habla de “paquete método + preprocesamiento”, no de BGE puro.
+
+S04 no es requisito: si se ejecuta, se compara aparte y se reporta como *domain adaptation*. No sustituye a S01 ni cambia la comparación principal.
 
 ### Baselines (Etapa I)
 
@@ -236,7 +260,8 @@ En la Etapa I título y abstract se evaluaron por separado (12 configuraciones: 
 4. **Casos por consulta (mínimo 3):** una consulta que mejora, una que queda igual y una que empeora. Para cada una: la consulta, su dificultad, el nDCG@10 de cada método, los documentos que entran y salen del Top-10 con su relevancia y una explicación. Si alguno de los tres casos no ocurre, se dice explícitamente; no se inventa.
 5. **Errores:** consultas con peor nDCG@10, relevantes que no entran al Top-10 y no relevantes que sí entran, con IDs y scores. Separar lo observado de las hipótesis (por ejemplo, "BGE confunde *diffusion* de imagen con difusión en grafos" es hipótesis hasta verlo en los documentos).
 6. **Limitaciones:** sesgo léxico de los qrels, solo 15 consultas (una sola consulta puede mover el promedio hasta 6.7 puntos, y 5 por dificultad hasta 20), y que R@10 nunca llega a 1 porque las consultas tienen entre 11 y 15 relevantes (con 15, el máximo es 10/15 = 0.67).
-7. **Mejoras propuestas (no ejecutadas):** búsqueda híbrida BM25 + BGE con *Reciprocal Rank Fusion*, re-ranking del Top-10 con un *cross-encoder* y un modelo del dominio científico. Cada una con el problema que ataca y cómo se evaluaría con el mismo benchmark.
+7. **Mejoras propuestas (no ejecutadas):** búsqueda híbrida BM25 + BGE con *Reciprocal Rank Fusion*, re-ranking del Top-10 con un *cross-encoder* y un modelo del dominio científico (S04). Cada una con el problema que ataca y cómo se evaluaría con el mismo benchmark.
+8. **Defensa del modelo (si preguntan):** BGE-small es un baseline de recuperación general, no el mejor modelo para artículos científicos. SciBERT es para Task B porque es MLM; Specter2 es una mejora propuesta de dominio, no un requisito. La comparación principal aísla el cambio de método, no la adaptación al dominio.
 
 ---
 
@@ -463,6 +488,7 @@ results/etapa3/
 - [ ] Wilcoxon + IC bootstrap + conteo mejora/igual/empeora
 - [ ] `semantic_unjudged.tsv` con revisión manual de algunos documentos sin juicio
 - [ ] `semantic_error_cases.tsv` con IDs, scores y observación (sin inventar causas)
+- [ ] S04 (Specter2) solo si sobra tiempo; reportarlo como *domain adaptation*, no como baseline
 - [ ] `semantic_timings.tsv` y `semantic_metadata.json`
 - [ ] Comparación directa S01 vs. Fase I (Tablas 1–3 de la sección 5.1) y S02 vs. 0.3767
 - [ ] Presentar los controles y decir qué parte de la diferencia viene de normalización y qué de representación

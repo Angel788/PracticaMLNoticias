@@ -15,7 +15,7 @@ Detalle completo en `plan_etapa3.md`.
 
 | Paso | Especificación |
 |---|---|
-| Modelo | `BAAI/bge-small-en-v1.5` (384 dim, 512 tokens, revisión fija) |
+| Modelo | `BAAI/bge-small-en-v1.5` (384 dim, 512 tokens, revisión fija). Es baseline **general** de recuperación: no se requiere un modelo científico |
 | Documentos | `abstract` (S01), `title` (S02), `title + ". " + abstract` (S03, opcional) |
 | Consultas | 15, con prefijo `"Represent this sentence for searching relevant passages: "` |
 | Preprocesamiento | Ninguno: texto crudo. BGE se preentrenó con texto natural; normalizar mezclaría dos cambios |
@@ -23,7 +23,7 @@ Detalle completo en `plan_etapa3.md`.
 | Ranking | Top-10 por consulta; empates por `document_id` |
 | Evaluación | Funciones `query_metrics`/`summarize` de `src/evaluate.py` vía adaptador; **no** el CLI, porque reejecuta el VSM y busca `benchmark-v1` |
 | Métricas | P@10, R@10, F1@10, MRR, nDCG@10; total, por dificultad y por consulta |
-| Variantes | S02 contra 0.3767; S03 descriptiva, sin baseline equivalente |
+| Variantes | S02 contra 0.3767; S03 descriptiva; S04 con Specter2 solo como mejora opcional de dominio |
 | Baseline | nDCG@10 **0.4230** total y **0.159** en difíciles |
 | Controles | **B01** (VSM sobre texto crudo) obligatorio; S01-N2 y S01-sin-prefix opcionales |
 | Incertidumbre | Wilcoxon pareado + diferencia media + IC bootstrap 95 % + conteo mejora/igual/empeora (±5 pp) |
@@ -36,6 +36,7 @@ Detalle completo en `plan_etapa3.md`.
 - [ ] Comparación S01 vs. 0.4230 y S02 vs. 0.3767, por dificultad y por consulta
 - [ ] Wilcoxon + IC bootstrap + conteo de consultas
 - [ ] `semantic_unjudged.tsv` y `semantic_error_cases.tsv`
+- [ ] S04 (Specter2) solo si sobra tiempo; reportarlo como *domain adaptation*, no como baseline
 
 ## 2. Tarea B: fine-tuning
 
@@ -71,7 +72,7 @@ Detalle completo en `plan_etapa3.md`.
 
 | Decisión | Por qué |
 |---|---|
-| BGE-small | Entrenado para recuperación, 384 dim, 512 tokens, corre en CPU/GPU pequeña |
+| BGE-small | Entrenado para recuperación, 384 dim, 512 tokens, corre en CPU/GPU pequeña. Es el baseline general; no es requisito un modelo científico |
 | Texto crudo | Es lo que vio el modelo; normalizar mezcla representación y preprocesamiento |
 | Prefijo solo en consulta | Búsqueda asimétrica; BGE v1.5 se entrenó así |
 | L2 + coseno | Evita que la longitud del abstract domine el ranking |
@@ -81,3 +82,12 @@ Detalle completo en `plan_etapa3.md`.
 | Controles B01/S01-N2/S01-sin-prefix | Separan normalización, representación y prefijo; sin ellos no se puede atribuir todo a BGE |
 | Wilcoxon + bootstrap | Con 15 consultas, p-valor solo no basta; hace falta tamaño e incertidumbre |
 | Unjudged y errores | Los qrels son léxicos; hay que medir el sesgo y no tocar el benchmark congelado |
+
+## 6. Para la presentación
+
+**Frase de defensa:** “El requisito pide identificar un modelo preentrenado, no uno del dominio. Elegimos BGE-small como baseline de recuperación general para aislar el efecto Transformer frente al VSM; Specter2 y SciBERT son mejora propuesta y Task B, no requisitos.”
+
+- **SciBERT** no va en Task A: es MLM, no recuperación; se usa en Task B.
+- **Specter2** sería una mejora de dominio (S04 opcional); cambiaría dominio y arquitectura a la vez.
+- **BGE-large** añade costo sin hipótesis clara para 500 documentos.
+- No afirmar que BGE-small sea el mejor modelo para artículos científicos; es un baseline representativo.
