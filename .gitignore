@@ -16,3 +16,5 @@ results/etapa3/checkpoints/
 results/etapa3/*.log
 models/etapa3/bge-small-en-v1.5/
 models/etapa3/scibert_ft1/
+
+.jupyter/
