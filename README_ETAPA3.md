@@ -45,6 +45,9 @@ Salidas: `ft_experiments.tsv`, `ft_predictions.tsv`, `ft_metrics.tsv`,
 
 ## Notebook
 
+Para completar FT-2 en GPU sin tocar test, sigue
+[`COLAB_ETAPA3.md`](COLAB_ETAPA3.md).
+
 El recorrido completo, con tablas, figuras y explicaciones, está en
 [`notebooks/10_etapa3_completo.ipynb`](notebooks/10_etapa3_completo.ipynb).
 
