@@ -18,7 +18,6 @@
     "lr": 2e-05,
     "seed": 0,
     "dev_macro_f1": 0.8262,
-    "test_macro_f1": 0.8669,
     "note": "El checkpoint guardado es el de dev (train, mejor época 3); su test medido es 0.8539. El 0.8669 del informe corresponde al refit train+dev, cuyos pesos no se guardaron.",
     "sha256_model": "5f6bc6db34d8cd884eab405c1ba1c3dce864f6fd2aa1304bb63b38717fb756d7",
     "checkpoint_test_macro_f1": 0.8539,
