@@ -1,0 +1,51 @@
+{
+  "text": "A new method for long video understanding with vision-language models.",
+  "classification": {
+    "label": "cs.CV",
+    "confidence": 0.8498,
+    "probabilities": {
+      "cs.CL": 0.0558,
+      "cs.CV": 0.8498,
+      "cs.IR": 0.0691,
+      "cs.LG": 0.0252
+    }
+  },
+  "query": "video generation with diffusion models",
+  "retrieval": [
+    {
+      "rank": 1,
+      "document_id": "2609.39504",
+      "score": 0.8655,
+      "title": "PartiCam: Camera Controlled Video Generation with Reward Guidance",
+      "primary_category": "cs.CV"
+    },
+    {
+      "rank": 2,
+      "document_id": "2610.00812",
+      "score": 0.8239,
+      "title": "Video Generation Models: A Survey of Post-Training and Alignment",
+      "primary_category": "cs.CV"
+    },
+    {
+      "rank": 3,
+      "document_id": "2609.39441",
+      "score": 0.8175,
+      "title": "CAST: Causal Advantage-Structured Training with Spatially Grounded Compositional Rewards for Diffusion Models",
+      "primary_category": "cs.CV"
+    },
+    {
+      "rank": 4,
+      "document_id": "2609.40037",
+      "score": 0.8075,
+      "title": "Enhancing Autoregressive Video Generation via Representation Adversarial Distillation",
+      "primary_category": "cs.CV"
+    },
+    {
+      "rank": 5,
+      "document_id": "2609.39625",
+      "score": 0.7864,
+      "title": "D-Scope: Decomposing and Steering Diffusion Transformers with Sparse Autoencoders",
+      "primary_category": "cs.CV"
+    }
+  ]
+}

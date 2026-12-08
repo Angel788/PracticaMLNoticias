@@ -19,13 +19,42 @@
     "seed": 0,
     "dev_macro_f1": 0.8262,
     "test_macro_f1": 0.8669,
-    "note": "El test se hizo con un refit train+dev de la misma configuración; este artefacto es el checkpoint de dev, no el refit.",
-    "sha256_model": "5f6bc6db34d8cd884eab405c1ba1c3dce864f6fd2aa1304bb63b38717fb756d7"
+    "note": "El checkpoint guardado es el de dev (train, mejor época 3); su test medido es 0.8539. El 0.8669 del informe corresponde al refit train+dev, cuyos pesos no se guardaron.",
+    "sha256_model": "5f6bc6db34d8cd884eab405c1ba1c3dce864f6fd2aa1304bb63b38717fb756d7",
+    "checkpoint_test_macro_f1": 0.8539,
+    "refit_test_macro_f1": 0.8669
   },
   "metrics": {
     "task_a_s01_ndcg10": 0.5767,
     "task_a_baseline_ndcg10": 0.423,
     "task_b_macro_f1": 0.8669,
     "task_b_c02_macro_f1": 0.761
+  },
+  "retrieval": {
+    "model_path": "models/etapa3/bge-small-en-v1.5",
+    "embeddings": "models/etapa3/corpus_embeddings.npy",
+    "doc_ids": "models/etapa3/corpus_doc_ids.json",
+    "corpus_meta": "models/etapa3/corpus_meta.json",
+    "field": "abstract",
+    "n_documents": 500,
+    "dimension": 384,
+    "normalized_l2": true
+  },
+  "inference": {
+    "module": "src/etapa3/inference.py",
+    "classifier": "Classifier",
+    "retriever": "Retriever",
+    "classes": [
+      "cs.CL",
+      "cs.CV",
+      "cs.IR",
+      "cs.LG"
+    ],
+    "device": "cpu"
+  },
+  "etapa2_models": {
+    "classifier_c02": "models/etapa2/classifier_c02.pkl",
+    "kmeans_k02": "models/etapa2/kmeans_k02.pkl",
+    "metadata": "models/etapa2/metadata.json"
   }
 }

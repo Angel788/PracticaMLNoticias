@@ -56,6 +56,21 @@ El recorrido completo, con tablas, figuras y explicaciones, está en
 
 No se versionan en git por tamaño; `metadata.json` y el README sí.
 
+## Uso en una interfaz gráfica
+
+```python
+from src.etapa3.inference import Classifier, Retriever
+
+clf = Classifier()          # SciBERT guardado en models/etapa3/scibert_ft1
+ret = Retriever()           # BGE + embeddings del corpus
+
+clf.predict("A new method for long video understanding with vision-language models.")
+ret.search("video generation with diffusion models", k=5)
+```
+
+Los embeddings del corpus están en `models/etapa3/corpus_embeddings.npy` (500 × 384),
+así que la búsqueda no tiene que recodificar los 500 abstracts al abrir la interfaz.
+
 ## Estado
 
 - Task A: S01, S02 y B01 ejecutados; comparación y Wilcoxon listos.
